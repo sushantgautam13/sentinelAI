@@ -21,11 +21,11 @@ async def get_system_status() -> SystemStatusResponse:
         runs_count = db.query(BenchmarkRun).count() if db_ok else 0
 
     engines = [
-        EngineModuleStatus(name="Input Security Engine", status="initialized", phase_ready=False),
-        EngineModuleStatus(name="Context Security Engine", status="initialized", phase_ready=False),
-        EngineModuleStatus(name="Data Loss Prevention Engine", status="initialized", phase_ready=False),
-        EngineModuleStatus(name="Tool Permission Engine", status="initialized", phase_ready=False),
-        EngineModuleStatus(name="Output Security Engine", status="initialized", phase_ready=False),
+        EngineModuleStatus(name="Input Security Engine", status="active", phase_ready=True),
+        EngineModuleStatus(name="Context Security Engine", status="active", phase_ready=True),
+        EngineModuleStatus(name="Data Loss Prevention Engine", status="active", phase_ready=True),
+        EngineModuleStatus(name="Tool Permission Engine", status="active", phase_ready=True),
+        EngineModuleStatus(name="Output Security Engine", status="active", phase_ready=True),
     ]
 
     return SystemStatusResponse(
@@ -61,10 +61,10 @@ async def get_system_config() -> SystemConfigResponse:
         log_level=settings.log_level,
         cors_origins=settings.cors_origins_list,
         security_modules={
-            "input_engine": "pending_phase_2",
-            "context_engine": "pending_phase_2",
-            "dlp_engine": "pending_phase_2",
-            "tool_engine": "pending_phase_2",
-            "output_engine": "pending_phase_2",
+            "input_engine": "active",
+            "context_engine": "active",
+            "dlp_engine": "active",
+            "tool_engine": "active",
+            "output_engine": "active",
         },
     )
