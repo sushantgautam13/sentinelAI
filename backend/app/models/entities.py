@@ -52,6 +52,26 @@ class Application(Base):
     benchmark_runs: Mapped[List["BenchmarkRun"]] = relationship(
         back_populates="application", cascade="all, delete-orphan"
     )
+    api_keys: Mapped[List["ApplicationApiKey"]] = relationship(
+        back_populates="application", cascade="all, delete-orphan"
+    )
+
+
+class ApplicationApiKey(Base):
+    __tablename__ = "application_api_keys"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid_str)
+    application_id: Mapped[str] = mapped_column(
+        ForeignKey("applications.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    name: Mapped[str] = mapped_column(String(120), nullable=False, default="default-key")
+    key_prefix: Mapped[str] = mapped_column(String(24), nullable=False)
+    key_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+    last_used_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    application: Mapped["Application"] = relationship(back_populates="api_keys")
 
 
 class SecurityPolicy(Base):

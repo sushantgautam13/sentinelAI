@@ -8,7 +8,7 @@ SentinelAI is an independent LLM Application Security Platform and automated red
 
 - `backend/` — FastAPI, Pydantic, SQLAlchemy (SQLite local / PostgreSQL-ready), structured logging, security engines, LLM abstraction, and SentinelBench.
 - `frontend/` — React, TypeScript, Vite, Tailwind CSS, Recharts, Lucide icons.
-- `docs/` — Technical architecture and API documentation.
+- `docs/` — Technical architecture, developer integration guide ([docs/developer-integration.md](docs/developer-integration.md)), and API documentation.
 - `PROJECT_STATUS.md` — Master checklist, status tracker, and handoff guide.
 
 ## Quick Start

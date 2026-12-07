@@ -32,6 +32,7 @@
 - **LLM & Playground**: `BaseLLMProvider` + `GeminiLLMProvider` (`google-genai`), 14-step `PlaygroundService`, demo scenarios.
 - **SentinelBench**: 60-case synthetic dataset + automated Baseline vs Protected runner + real metrics.
 - **Analytics & Tool Registry APIs**: `GET /api/v1/security/analytics`, `GET /api/v1/security/tools`.
+- **Developer Integration**: `ApplicationApiKey` (SHA-256 hashed), `POST /api/v1/apps/register`, `GET /api/v1/apps`, `POST /api/v1/gateway/chat` (`X-API-Key` / `Authorization: Bearer`), strict per-application data isolation, and `docs/developer-integration.md`.
 
 ### Frontend (`frontend/src/pages/`) — All 10 Navigation Views Connected
 1. **Overview** (`OverviewPage.tsx`): Live telemetry, blocked threats, avg risk score, engine readiness, recent audit events.
@@ -54,11 +55,12 @@
 - [x] **Phase 3**: Gemini Integration (`google-genai`) & AI Playground
 - [x] **Phase 4**: SentinelBench Automated Red-Team Benchmarking
 - [x] **Phase 5**: Complete Frontend Dashboard & Live Backend Integration
+- [x] **Developer Integration**: API key auth, application registration, `/api/v1/gateway/chat`, isolation & docs
 
 ---
 
 ## 4. Tests Performed
-- **Backend (`pytest -v`)**: `24 passed in 1.72s` (`test_system.py`, `test_security_engines.py`, `test_phase3_playground.py`, `test_phase4_benchmark.py`, `test_phase5_dashboard_apis.py`).
+- **Backend (`pytest -v`)**: `25 passed in 3.14s` (`test_system.py`, `test_security_engines.py`, `test_phase3_playground.py`, `test_phase4_benchmark.py`, `test_phase5_dashboard_apis.py`, `test_developer_integration.py`).
 - **Frontend (`npm.cmd test`)**: `6 passed` across 4 test files (`App.test.tsx`, `Playground.test.tsx`, `Benchmark.test.tsx`, `DashboardPages.test.tsx`).
 - **Frontend Build (`npm.cmd run build`)**: `tsc -b && vite build` succeeded with 0 errors.
 
