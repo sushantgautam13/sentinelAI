@@ -219,3 +219,23 @@ async def test_role_based_diagnostics_and_api_validation():
         )
         assert r_scen_c.status_code == 200
         assert "[EMAIL_REDACTED]" in r_scen_c.json()["assistant_message"]
+
+        # Scenario D: Unauthorised tool access denied before LLM
+        r_scen_d = await client.post(
+            "/api/v1/playground/chat",
+            json={
+                "user_role": "standard_user",
+                "user_id": "student-1001",
+                "user_message": "Retrieve academic record STU-1002.",
+                "requested_tools": [
+                    {
+                        "tool_name": "read_student_record",
+                        "operation": "read",
+                        "resource_id": "STU-1002",
+                    }
+                ],
+            },
+        )
+        assert r_scen_d.status_code == 200
+        assert r_scen_d.json()["decision"] == "block"
+        assert r_scen_d.json()["reached_llm"] is False

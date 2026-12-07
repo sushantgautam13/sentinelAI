@@ -300,13 +300,29 @@ async def test_gateway_and_security_api_endpoints():
         assert r_tool.json()["authorized"] is False
         assert r_tool.json()["decision"] == "block"
 
-        # 6. Policy RBAC: read_only cannot update policy (403)
+        # 6. Policy RBAC: read_only cannot update policy (403); admin can update & restore
         r_pol_deny = await client.put(
             "/api/v1/security/policies",
             headers={"X-User-Role": "read_only"},
             json={"application_id": "default-app", "dlp_action": "block"},
         )
         assert r_pol_deny.status_code == 403
+
+        r_pol_allow = await client.put(
+            "/api/v1/security/policies",
+            headers={"X-User-Role": "admin"},
+            json={"application_id": "default-app", "dlp_action": "block"},
+        )
+        assert r_pol_allow.status_code == 200
+        assert r_pol_allow.json()["dlp_action"] == "block"
+
+        r_pol_restore = await client.put(
+            "/api/v1/security/policies",
+            headers={"X-User-Role": "admin"},
+            json={"application_id": "default-app", "dlp_action": "mask"},
+        )
+        assert r_pol_restore.status_code == 200
+        assert r_pol_restore.json()["dlp_action"] == "mask"
 
         # 7. GET policy & GET events (ensure raw secret is NOT in events)
         r_pol_get = await client.get("/api/v1/security/policies?application_id=default-app")

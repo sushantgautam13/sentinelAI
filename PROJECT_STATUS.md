@@ -60,9 +60,10 @@
 ---
 
 ## 4. Tests Performed
-- **Backend (`pytest -v`)**: `25 passed in 3.14s` (`test_system.py`, `test_security_engines.py`, `test_phase3_playground.py`, `test_phase4_benchmark.py`, `test_phase5_dashboard_apis.py`, `test_developer_integration.py`).
-- **Frontend (`npm.cmd test`)**: `6 passed` across 4 test files (`App.test.tsx`, `Playground.test.tsx`, `Benchmark.test.tsx`, `DashboardPages.test.tsx`).
+- **Backend (`pytest -v`)**: `25 passed in 1.9s` (`test_system.py`, `test_security_engines.py`, `test_phase3_playground.py`, `test_phase4_benchmark.py`, `test_phase5_dashboard_apis.py`, `test_developer_integration.py`).
+- **Frontend (`npm.cmd test`)**: `4 test files, 6 passed` (`App.test.tsx`, `Playground.test.tsx`, `Benchmark.test.tsx`, `DashboardPages.test.tsx`).
 - **Frontend Build (`npm.cmd run build`)**: `tsc -b && vite build` succeeded with 0 errors.
+- **Live End-to-End Probe**: Verified live `uvicorn` (`127.0.0.1:8000`) & `vite` (`127.0.0.1:5173`) across health, system config/status, CORS headers, Demo Scenarios B/C/D, SentinelBench comparison run (`100%` protected TBR), and `/api/v1/apps/register` + `/api/v1/gateway/chat` API-key auth (`401` without key, `200` with valid key).
 
 ## 5. Known Limitations
 - **Presidio on Python 3.14**: `presidio-analyzer` depends on `spaCy`/`thinc`, which lack prebuilt Python 3.14 Windows wheels; Engine 3 uses deterministic regex + configurable pattern rules.
