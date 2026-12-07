@@ -57,6 +57,7 @@ async def get_system_config() -> SystemConfigResponse:
         llm_provider="google-gemini",
         llm_model=settings.gemini_model,
         llm_configured=settings.llm_configured,
+        llm_timeout_seconds=settings.llm_timeout_seconds,
         default_dlp_action=settings.default_dlp_action,
         log_level=settings.log_level,
         cors_origins=settings.cors_origins_list,

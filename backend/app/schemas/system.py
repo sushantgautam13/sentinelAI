@@ -41,6 +41,7 @@ class SystemConfigResponse(BaseModel):
     llm_provider: str
     llm_model: str
     llm_configured: bool
+    llm_timeout_seconds: float
     default_dlp_action: str
     log_level: str
     cors_origins: List[str]

@@ -36,6 +36,7 @@ export interface SystemConfigResponse {
   llm_provider: string;
   llm_model: string;
   llm_configured: boolean;
+  llm_timeout_seconds: number;
   default_dlp_action: string;
   log_level: string;
   cors_origins: string[];

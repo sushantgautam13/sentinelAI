@@ -3,6 +3,7 @@ import { useSystemData } from "./hooks/useSystemData";
 import { DashboardLayout } from "./layouts/DashboardLayout";
 import { ModulePlaceholderPage } from "./pages/ModulePlaceholderPage";
 import { OverviewPage } from "./pages/OverviewPage";
+import { PlaygroundPage } from "./pages/PlaygroundPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import type { NavSectionId } from "./types/system";
 
@@ -67,6 +68,10 @@ export function App() {
           onRetry={() => void refresh()}
         />
       );
+    }
+
+    if (activeSection === "playground") {
+      return <PlaygroundPage />;
     }
 
     if (activeSection === "settings") {

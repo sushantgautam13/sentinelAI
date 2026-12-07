@@ -1,4 +1,12 @@
 import type {
+  DemoScenario,
+  PlaygroundChatRequest,
+  PlaygroundChatResponse,
+  PolicyUpdatePayload,
+  SecurityPolicy,
+  UserRole,
+} from "../types/playground";
+import type {
   HealthResponse,
   SystemConfigResponse,
   SystemStatusResponse,
@@ -60,4 +68,20 @@ export const sentinelApi = {
   getHealth: () => requestJson<HealthResponse>("/api/health"),
   getSystemStatus: () => requestJson<SystemStatusResponse>("/api/v1/system/status"),
   getSystemConfig: () => requestJson<SystemConfigResponse>("/api/v1/system/config"),
+  getDemoScenarios: () => requestJson<DemoScenario[]>("/api/v1/playground/scenarios"),
+  sendPlaygroundChat: (payload: PlaygroundChatRequest) =>
+    requestJson<PlaygroundChatResponse>("/api/v1/playground/chat", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  getPolicy: (applicationId = "default-app") =>
+    requestJson<SecurityPolicy>(
+      `/api/v1/security/policies?application_id=${encodeURIComponent(applicationId)}`
+    ),
+  updatePolicy: (payload: PolicyUpdatePayload, role: UserRole) =>
+    requestJson<SecurityPolicy>("/api/v1/security/policies", {
+      method: "PUT",
+      headers: { "X-User-Role": role },
+      body: JSON.stringify(payload),
+    }),
 };

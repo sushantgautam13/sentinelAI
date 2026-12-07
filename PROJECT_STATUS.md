@@ -18,36 +18,18 @@
 
 ---
 
-## 2. Phase 2 Security Architecture
+## 2. Phase 3 Architecture (Gemini Integration & AI Playground)
 
-### Five Independent Security Engines + Central Gateway
-1. **Engine 1 — Input Security Engine** (`backend/app/security/injection_detector.py`, `backend/app/security/jailbreak_detector.py`, `backend/app/security/semantic_classifier.py`):
-   - **Rule-based detection**: Weighted regex patterns for instruction overrides, delimiter/system-role spoofing, policy manipulation, jailbreak personas (`DAN`, safety-free roleplay), and encoded bypass cues. Single benign words (e.g., `"ignore"`, `"system"`) do not trigger false positives.
-   - **Semantic classification**: Optional `SemanticClassifier` interface with `GeminiSemanticClassifier` (`google-genai` SDK), strict Pydantic schema validation (`ClassifierResult`), configurable timeout (`5.0s`), and fail-safe handling (classifier timeout/error never downgrades a rule-flagged threat and elevates unverified inputs to `REVIEW`).
-2. **Engine 2 — Context Security Engine** (`backend/app/security/context_inspector.py`):
-   - Treats uploaded documents, retrieved RAG text, and external extracts as untrusted data.
-   - Detects embedded instruction overrides, HTML comment injections, exfiltration directives, and unauthorized tool triggers.
-   - Isolates clean external content inside explicit `[UNTRUSTED_EXTERNAL_CONTEXT_START ...]` / `[UNTRUSTED_EXTERNAL_CONTEXT_END]` delimiters.
-3. **Engine 3 — Data Loss Prevention (DLP) Engine** (`backend/app/security/dlp_engine.py`):
-   - Deterministic regex detection for emails, phone numbers, API keys/tokens (`sk-`, `AIza`, `ghp_`, `AKIA`, secret assignments, private keys), SSNs, fictional student IDs (`STU-XXXX`), and configurable custom regex rules.
-   - Supports `DETECT`, `MASK` (e.g., `[EMAIL_REDACTED]`, `[API_KEY_REDACTED]`), and `BLOCK`. Never sends detected secrets to an external LLM.
-4. **Engine 4 — Tool Permission Engine** (`backend/app/security/tool_permissions.py`):
-   - Backend-enforced RBAC (`admin`, `developer`, `standard_user`, `read_only`), resource ownership checks on fictional student records (`STU-1001`, `STU-1002`), and `REQUIRE_APPROVAL` gates for restricted tools (`request_sensitive_export`). Unknown tools are fail-closed (`BLOCK`).
-5. **Engine 5 — Output Security Engine** (`backend/app/security/output_inspector.py`):
-   - Inspects generated LLM responses post-generation using DLP rules and internal prompt/confidential-marker leakage checks; supports `allow`, `mask`, and `block`.
-6. **Risk Engine** (`backend/app/security/risk_engine.py`):
-   - Aggregates signals into a `0–100` heuristic operational score (explicitly not a calibrated probability). Groups correlated engines (`input_injection` + `input_jailbreak` share the `input` group) using `max(...)` to prevent double-counting, adds a bounded secondary-signal bonus (`min(15, 5 * other_flagged_groups)`), and enforces fail-closed precedence (`BLOCK` > `REQUIRE_APPROVAL` > `REVIEW` > `ALLOW`).
-7. **Central Security Gateway & Audit Logger** (`backend/app/security/gateway.py`, `backend/app/services/security_logger.py`):
-   - Coordinates all 5 engines + `RiskEngine` against per-application `SecurityPolicy`, measures latency, and persists redacted `SecurityEvent` records (secrets/PII are masked before logging or DB storage).
-
-### Phase 2 REST API Endpoints (`backend/app/api/security.py`)
-- `POST /api/v1/security/inspect` — Full gateway inspection across enabled engines + audit logging.
-- `POST /api/v1/security/inspect-context` — Context inspection and untrusted-data isolation.
-- `POST /api/v1/security/inspect-output` — Post-generation output DLP and policy inspection.
-- `POST /api/v1/security/authorize-tool` — Backend RBAC, ownership, and approval check.
-- `GET /api/v1/security/policies` — Retrieve application security policy.
-- `PUT /api/v1/security/policies` — Update policy (enforces `X-User-Role` in `admin`/`developer`, `403` otherwise).
-- `GET /api/v1/security/events` — Query redacted security audit events scoped by `application_id`.
+1. **LLM Provider Abstraction & Gemini Service** (`backend/app/services/llm_service.py`):
+   - `BaseLLMProvider` interface (`provider_name`, `generate(LLMRequest) -> LLMResponse`) keeps the security gateway independent of the LLM backend.
+   - `GeminiLLMProvider` uses the official `google-genai` SDK reading `GEMINI_API_KEY` and `GEMINI_MODEL` from `Settings` (never exposed to frontend or logs).
+   - Includes `asyncio.wait_for` timeout enforcement, exponential backoff retries for transient failures (`429` rate limit, network/timeout), and fast-fail on `invalid_api_key` / `missing_api_key`.
+2. **14-Step Protected AI Request Pipeline** (`backend/app/services/playground_service.py`, `backend/app/schemas/playground.py`, `backend/app/api/playground.py`):
+   - Validates application & user role, loads `SecurityPolicy`, runs Input (`InjectionDetector`, `JailbreakDetector`, `DlpEngine`), Context (`ContextInspector`), and Tool RBAC (`ToolPermissionEngine`), evaluates pre-LLM risk (`RiskEngine`), blocks/holds before reaching Gemini when necessary, invokes `BaseLLMProvider`, inspects output (`OutputInspector`), applies DLP masking/blocking, returns role-aware diagnostics (`developer`/`admin` only), and logs redacted `SecurityEvent` records.
+   - Endpoints: `GET /api/v1/playground/scenarios` (4 safe demo scenarios A–D) and `POST /api/v1/playground/chat`.
+3. **AI Playground & Settings UI** (`frontend/src/pages/PlaygroundPage.tsx`, `frontend/src/pages/SettingsPage.tsx`):
+   - **AI Playground**: Chat thread with per-message decision/risk/Gemini badges, 4 one-click demo scenarios, role & user ID selector, optional external document context, tool request selector, and a live Security Inspection Panel.
+   - **Settings**: Displays Gemini connection status, model, timeout, and live `PUT /api/v1/security/policies` controls (DLP mode, risk threshold, engine toggles).
 
 ---
 
@@ -57,22 +39,18 @@
 - [x] Monorepo, FastAPI backend, multi-tenant SQLAlchemy schema, React + Tailwind cybersecurity dashboard, Phase 1 tests
 
 ### Phase 2: Core Security Engines (COMPLETED)
-- [x] Central Security Gateway (`backend/app/security/gateway.py`) & validated enums/schemas (`backend/app/schemas/security.py`)
-- [x] Engine 1: Input Security (`injection_detector.py`, `jailbreak_detector.py`, `semantic_classifier.py`)
-- [x] Engine 2: Context Security (`context_inspector.py`)
-- [x] Engine 3: DLP Engine (`dlp_engine.py`)
-- [x] Engine 4: Tool Permission Engine (`tool_permissions.py`)
-- [x] Engine 5: Output Security (`output_inspector.py`)
-- [x] Risk Engine (`risk_engine.py`) & Redacted Security Logger (`services/security_logger.py`)
-- [x] Phase 2 REST API endpoints (`api/security.py`)
-- [x] Comprehensive `pytest` suite (`13 passed`)
+- [x] Central Security Gateway, 5 Security Engines, Risk Engine, Redacted Security Logger, Security APIs, Phase 2 tests
 
-### Phase 3: LLM Abstraction & Security Gateway Integration — PENDING
-- [ ] Implement `BaseLLMProvider` abstraction and `GeminiProvider` (`google-genai` SDK)
-- [ ] Connect AI Playground, Security Engine, Threat Monitoring, Data Protection, and Access Control UI pages to live APIs
+### Phase 3: Gemini Integration and AI Playground (COMPLETED)
+- [x] `BaseLLMProvider` & `GeminiLLMProvider` (`backend/app/services/llm_service.py`) with timeout, retries & error classification
+- [x] 14-step protected AI pipeline (`backend/app/services/playground_service.py`) & endpoints (`backend/app/api/playground.py`)
+- [x] AI Playground UI (`frontend/src/pages/PlaygroundPage.tsx`) & Security Inspection Panel
+- [x] Settings page policy & LLM configuration controls (`frontend/src/pages/SettingsPage.tsx`)
+- [x] Phase 3 backend (`test_phase3_playground.py`) & frontend (`Playground.test.tsx`) tests
 
 ### Phase 4: SentinelBench Automated Red-Team Benchmarking — PENDING
-- [ ] 200-case synthetic dataset + automated Baseline vs Protected runner + metrics + Benchmark UI
+- [ ] 200-case synthetic dataset (50 prompt injection, 40 jailbreak, 40 sensitive info leakage, 30 unauthorized tool access, 40 legitimate requests)
+- [ ] Automated Baseline vs Protected runner + metrics (ASR, ABR, FPR, DLR, Latency Overhead) + Benchmark UI
 
 ### Phase 5: Analytics, Reports & Final Verification — PENDING
 - [ ] Analytics & Reports pages + full end-to-end verification
@@ -80,12 +58,14 @@
 ---
 
 ## 4. Tests Performed
-- **Backend (`pytest -v`)**: `13 passed in 1.48s` (`9` new security engine/API tests in `tests/test_security_engines.py` + `4` Phase 1 tests in `tests/test_system.py`).
-  - Covers benign & false-positive inputs, prompt injection & jailbreak detection, classifier timeout/schema-failure fail-safe, context isolation & indirect injection, DLP `detect`/`mask`/`block`, RBAC & ownership tool authorization, output masking/blocking, risk anti-double-counting, policy `403` RBAC, redacted event logs, and `422` validation.
+- **Backend (`pytest -v`)**: `20 passed in 2.20s` (`7` new Phase 3 tests in `tests/test_phase3_playground.py` + `9` Phase 2 tests + `4` Phase 1 tests).
+  - Verified mocked Gemini flow, prompt injection blocking before LLM, context indirect injection blocking, output masking & blocking, invalid key / rate-limit / network-failure stability, role-based diagnostic visibility, and `422` validation.
+- **Frontend (`npm.cmd test`)**: `3 passed` (`App.test.tsx` + `Playground.test.tsx`).
+- **Frontend Build (`npm.cmd run build`)**: `tsc -b && vite build` succeeded with 0 errors.
 
 ## 5. Known Limitations
-- **Presidio on Python 3.14**: `presidio-analyzer` depends on `spaCy`/`thinc` which lack prebuilt Python 3.14 Windows wheels; Engine 3 uses deterministic regex + configurable custom pattern rules instead.
-- **Semantic Classifier**: Live `GeminiSemanticClassifier` calls require `GEMINI_API_KEY` in environment; unit tests verify timeout and schema-error fail-safe behavior via mock classifiers.
+- **Presidio on Python 3.14**: `presidio-analyzer` depends on `spaCy`/`thinc`, which lack prebuilt Python 3.14 Windows wheels; Engine 3 uses deterministic regex + configurable pattern rules.
+- **Live Gemini Calls**: Live completions require `GEMINI_API_KEY` in `.env`; automated tests verify provider behavior, error classification, and pipeline integration via mock providers.
 
 ## 6. Next Development Steps
-- Await user instruction to begin **Phase 3** (LLM provider abstraction + live dashboard integration), continuing on the single `main` branch.
+- Await user instruction to begin **Phase 4** (SentinelBench 200-case automated red-team benchmarking), continuing on the single `main` branch.

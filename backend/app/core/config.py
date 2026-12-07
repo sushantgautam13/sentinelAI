@@ -19,6 +19,8 @@ class Settings(BaseSettings):
 
     gemini_api_key: str = ""
     gemini_model: str = "gemini-2.5-flash"
+    llm_timeout_seconds: float = 15.0
+    llm_max_retries: int = 2
 
     default_dlp_action: str = "mask"
     log_level: str = "INFO"
