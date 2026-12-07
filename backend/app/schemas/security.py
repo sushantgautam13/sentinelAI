@@ -193,3 +193,31 @@ class SecurityEventResponse(BaseModel):
     summary: str
     details: Optional[Dict[str, Any]] = None
     created_at: datetime
+
+
+class ToolRegistryEntry(BaseModel):
+    name: str
+    description: str
+    allowed_roles: List[str]
+    requires_ownership: bool
+    requires_approval: bool
+    is_restricted: bool
+
+
+class SecurityAnalyticsSummary(BaseModel):
+    application_id: str
+    total_events: int
+    blocked_count: int
+    review_count: int
+    require_approval_count: int
+    allowed_count: int
+    detected_threats_count: int
+    avg_risk_score: float
+    avg_latency_ms: float
+    by_decision: Dict[str, int]
+    by_category: Dict[str, int]
+    by_severity: Dict[str, int]
+    by_engine: Dict[str, int]
+    benchmark_runs_count: int
+    latest_benchmark_tbr: Optional[float] = None
+    latest_benchmark_asr: Optional[float] = None

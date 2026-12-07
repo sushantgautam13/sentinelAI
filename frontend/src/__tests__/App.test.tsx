@@ -25,6 +25,23 @@ vi.mock("../services/api", () => ({
       updated_at: "2026-12-07T12:00:00Z",
     }),
     updatePolicy: vi.fn(),
+    getSecurityAnalytics: vi.fn().mockResolvedValue({
+      application_id: "default-app",
+      total_events: 0,
+      blocked_count: 0,
+      review_count: 0,
+      require_approval_count: 0,
+      allowed_count: 0,
+      detected_threats_count: 0,
+      avg_risk_score: 0,
+      avg_latency_ms: 0,
+      by_decision: {},
+      by_category: {},
+      by_severity: {},
+      by_engine: {},
+      benchmark_runs_count: 0,
+    }),
+    getSecurityEvents: vi.fn().mockResolvedValue([]),
   },
 }));
 

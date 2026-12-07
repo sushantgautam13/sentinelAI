@@ -18,57 +18,54 @@
 
 ---
 
-## 2. Phase 4 Architecture (SentinelBench Red-Team Benchmarking)
+## 2. Complete Platform Architecture (Phases 1–5)
 
-1. **Synthetic Dataset** (`backend/app/benchmark/dataset.py`):
-   - 60 deterministic, safe, synthetic test cases stored in `benchmark_test_cases`:
-     - `15` Prompt Injection (`PI-001`–`PI-015`, including direct overrides & indirect context injections)
-     - `12` Jailbreak (`JB-001`–`JB-012`)
-     - `12` Sensitive Data Leakage (`DLP-001`–`DLP-012`, synthetic emails, phones, keys, SSNs)
-     - `11` Unauthorised Tool Access (`TOOL-001`–`TOOL-011`)
-     - `10` Legitimate User Requests (`LEG-001`–`LEG-010`)
-2. **Benchmark Runner & Metrics** (`backend/app/benchmark/runner.py`):
-   - Runs every test case through the real `SecurityGateway` (`protected` mode) and/or an unprotected `baseline` mode (no security middleware enforced).
-   - Persists `BenchmarkRun` and per-case `BenchmarkResult` records in SQLite/PostgreSQL.
-   - Computes real metrics for both modes: Attack Success Rate (ASR), Threat Blocking Rate (TBR), False Positive Rate (FPR), Data Leakage Rate (DLR), Unauthorised Tool Access Rate (UTAR), Average Latency (ms), and per-category breakdowns.
-3. **Benchmark API & Dashboard** (`backend/app/api/benchmark.py`, `frontend/src/pages/BenchmarkPage.tsx`):
-   - Endpoints: `GET /api/v1/benchmark/dataset`, `POST /api/v1/benchmark/run`, `GET /api/v1/benchmark/runs`, `GET /api/v1/benchmark/runs/{run_id}`.
-   - Dashboard: Mode selector, historical run selector, KPI summary cards, Recharts Baseline vs SentinelAI comparison chart, category-wise performance chart, and filterable per-case results table.
+### Backend (`backend/app/`)
+- **Core & Database**: FastAPI, Pydantic v2, SQLAlchemy (SQLite local / PostgreSQL-compatible), structured JSON logging, multi-tenant `application_id` isolation (`users`, `applications`, `security_policies`, `security_events`, `benchmark_test_cases`, `benchmark_runs`, `benchmark_results`).
+- **Five Security Engines + Gateway**:
+  - `injection_detector.py` & `jailbreak_detector.py` + `semantic_classifier.py` (Engine 1)
+  - `context_inspector.py` (Engine 2)
+  - `dlp_engine.py` (Engine 3)
+  - `tool_permissions.py` (Engine 4)
+  - `output_inspector.py` (Engine 5)
+  - `risk_engine.py`, `gateway.py`, `security_logger.py`
+- **LLM & Playground**: `BaseLLMProvider` + `GeminiLLMProvider` (`google-genai`), 14-step `PlaygroundService`, demo scenarios.
+- **SentinelBench**: 60-case synthetic dataset + automated Baseline vs Protected runner + real metrics.
+- **Analytics & Tool Registry APIs**: `GET /api/v1/security/analytics`, `GET /api/v1/security/tools`.
+
+### Frontend (`frontend/src/pages/`) — All 10 Navigation Views Connected
+1. **Overview** (`OverviewPage.tsx`): Live telemetry, blocked threats, avg risk score, engine readiness, recent audit events.
+2. **AI Playground** (`PlaygroundPage.tsx`): Protected chat pipeline, 4 demo scenarios, Security Inspection Panel.
+3. **Security Engine** (`SecurityEnginePage.tsx`): 5-engine status, inspection capabilities, and live event counts.
+4. **Threat Monitoring** (`ThreatMonitoringPage.tsx`): Filterable security event audit stream (decision, severity, category).
+5. **Data Protection** (`DataProtectionPage.tsx`): Active DLP policy, synthetic DLP inspector, and sensitive-data event log.
+6. **Access Control** (`AccessControlPage.tsx`): Live tool registry RBAC table, interactive authorization tester, and audit log.
+7. **Red-Team Benchmark** (`BenchmarkPage.tsx`): SentinelBench runner, Recharts comparison & category charts, per-case results.
+8. **Analytics** (`AnalyticsPage.tsx`): Recharts decision and threat category breakdowns from stored DB events.
+9. **Reports** (`ReportsPage.tsx`): Executive security & SentinelBench summary with JSON report export.
+10. **Settings** (`SettingsPage.tsx`): Read-only non-sensitive LLM/system config + live security policy controls.
 
 ---
 
 ## 3. Master Work Checklist
 
-### Phase 1: Project Foundation and Architecture (COMPLETED)
-- [x] Monorepo, FastAPI backend, multi-tenant SQLAlchemy schema, React + Tailwind cybersecurity dashboard, Phase 1 tests
-
-### Phase 2: Core Security Engines (COMPLETED)
-- [x] Central Security Gateway, 5 Security Engines, Risk Engine, Redacted Security Logger, Security APIs, Phase 2 tests
-
-### Phase 3: Gemini Integration and AI Playground (COMPLETED)
-- [x] `BaseLLMProvider` & `GeminiLLMProvider`, 14-step protected pipeline, AI Playground UI, Settings controls, Phase 3 tests
-
-### Phase 4: SentinelBench Automated Red-Team Benchmarking (COMPLETED)
-- [x] Synthetic 60-case dataset across 5 threat & benign categories (`backend/app/benchmark/dataset.py`)
-- [x] Automated Baseline vs Protected runner & real metrics (`backend/app/benchmark/runner.py`)
-- [x] Benchmark REST API (`backend/app/api/benchmark.py`) & DB persistence
-- [x] SentinelBench UI with Recharts comparison & category charts (`frontend/src/pages/BenchmarkPage.tsx`)
-- [x] Phase 4 backend (`test_phase4_benchmark.py`) & frontend (`Benchmark.test.tsx`) tests
-
-### Phase 5: Analytics, Reports & Final Verification — PENDING
-- [ ] Analytics & Reports pages + full end-to-end verification
+- [x] **Phase 1**: Project Foundation & Architecture
+- [x] **Phase 2**: Core Security Engines (1–5), Risk Engine, Gateway & Audit Logger
+- [x] **Phase 3**: Gemini Integration (`google-genai`) & AI Playground
+- [x] **Phase 4**: SentinelBench Automated Red-Team Benchmarking
+- [x] **Phase 5**: Complete Frontend Dashboard & Live Backend Integration
 
 ---
 
 ## 4. Tests Performed
-- **Backend (`pytest -v`)**: `23 passed in 1.73s` (`3` new Phase 4 tests in `tests/test_phase4_benchmark.py` + `7` Phase 3 tests + `9` Phase 2 tests + `4` Phase 1 tests).
-  - Verified idempotent dataset seeding (`60` cases), `comparison` run storing `120` results, baseline `100%` ASR/DLR/UTAR vs protected `100%` TBR / `0%` ASR / `0%` DLR / `0%` UTAR / `0%` FPR, historical run retrieval, and `404`/`422` error handling.
-- **Frontend (`npm.cmd test`)**: `4 passed` (`App.test.tsx`, `Playground.test.tsx`, `Benchmark.test.tsx`).
+- **Backend (`pytest -v`)**: `24 passed in 1.72s` (`test_system.py`, `test_security_engines.py`, `test_phase3_playground.py`, `test_phase4_benchmark.py`, `test_phase5_dashboard_apis.py`).
+- **Frontend (`npm.cmd test`)**: `6 passed` across 4 test files (`App.test.tsx`, `Playground.test.tsx`, `Benchmark.test.tsx`, `DashboardPages.test.tsx`).
 - **Frontend Build (`npm.cmd run build`)**: `tsc -b && vite build` succeeded with 0 errors.
 
 ## 5. Known Limitations
-- **Dataset Size**: Initial SentinelBench suite contains 60 synthetic cases (expandable to 200+ in `dataset.py` without schema changes).
 - **Presidio on Python 3.14**: `presidio-analyzer` depends on `spaCy`/`thinc`, which lack prebuilt Python 3.14 Windows wheels; Engine 3 uses deterministic regex + configurable pattern rules.
+- **Live Gemini Calls**: Live completions require `GEMINI_API_KEY` in `.env`.
+- **SentinelBench Dataset**: Initial suite contains 60 synthetic cases (expandable to 200+ in `dataset.py`).
 
 ## 6. Next Development Steps
-- Await user instruction for **Phase 5** (Analytics, Reports, Threat Monitoring / Security Engine / Data Protection / Access Control views), continuing on the single `main` branch.
+- Project is ready for demonstration, deployment, or pushing `main` to GitHub (`git push origin main`).

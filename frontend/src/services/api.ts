@@ -12,6 +12,15 @@ import type {
   UserRole,
 } from "../types/playground";
 import type {
+  OutputInspectPayload,
+  OutputInspectionResult,
+  SecurityAnalyticsSummary,
+  SecurityEventItem,
+  ToolAuthorizePayload,
+  ToolAuthResult,
+  ToolRegistryEntry,
+} from "../types/security";
+import type {
   HealthResponse,
   SystemConfigResponse,
   SystemStatusResponse,
@@ -102,4 +111,27 @@ export const sentinelApi = {
     ),
   getBenchmarkRunDetail: (runId: string) =>
     requestJson<BenchmarkRunDetail>(`/api/v1/benchmark/runs/${encodeURIComponent(runId)}`),
+  getSecurityEvents: (applicationId = "default-app", decision?: string, limit = 100) => {
+    const params = new URLSearchParams({
+      application_id: applicationId,
+      limit: String(limit),
+    });
+    if (decision && decision !== "all") params.set("decision", decision);
+    return requestJson<SecurityEventItem[]>(`/api/v1/security/events?${params.toString()}`);
+  },
+  getSecurityAnalytics: (applicationId = "default-app") =>
+    requestJson<SecurityAnalyticsSummary>(
+      `/api/v1/security/analytics?application_id=${encodeURIComponent(applicationId)}`
+    ),
+  getToolRegistry: () => requestJson<ToolRegistryEntry[]>("/api/v1/security/tools"),
+  inspectOutput: (payload: OutputInspectPayload) =>
+    requestJson<OutputInspectionResult>("/api/v1/security/inspect-output", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  authorizeTool: (payload: ToolAuthorizePayload) =>
+    requestJson<ToolAuthResult>("/api/v1/security/authorize-tool", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
 };
