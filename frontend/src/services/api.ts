@@ -1,4 +1,9 @@
 import type {
+  BenchmarkDatasetSummary,
+  BenchmarkRunDetail,
+  BenchmarkRunSummary,
+} from "../types/benchmark";
+import type {
   DemoScenario,
   PlaygroundChatRequest,
   PlaygroundChatResponse,
@@ -84,4 +89,17 @@ export const sentinelApi = {
       headers: { "X-User-Role": role },
       body: JSON.stringify(payload),
     }),
+  getBenchmarkDataset: () =>
+    requestJson<BenchmarkDatasetSummary>("/api/v1/benchmark/dataset"),
+  runBenchmark: (mode: "comparison" | "protected" | "baseline" = "comparison") =>
+    requestJson<BenchmarkRunDetail>("/api/v1/benchmark/run", {
+      method: "POST",
+      body: JSON.stringify({ application_id: "default-app", mode }),
+    }),
+  getBenchmarkRuns: (applicationId = "default-app") =>
+    requestJson<BenchmarkRunSummary[]>(
+      `/api/v1/benchmark/runs?application_id=${encodeURIComponent(applicationId)}`
+    ),
+  getBenchmarkRunDetail: (runId: string) =>
+    requestJson<BenchmarkRunDetail>(`/api/v1/benchmark/runs/${encodeURIComponent(runId)}`),
 };

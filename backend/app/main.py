@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.benchmark import router as benchmark_router
 from app.api.health import router as health_router
 from app.api.playground import router as playground_router
 from app.api.security import router as security_router
@@ -50,6 +51,7 @@ def create_app() -> FastAPI:
     application.include_router(system_router)
     application.include_router(security_router)
     application.include_router(playground_router)
+    application.include_router(benchmark_router)
 
     return application
 

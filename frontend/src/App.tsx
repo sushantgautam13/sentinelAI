@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useSystemData } from "./hooks/useSystemData";
 import { DashboardLayout } from "./layouts/DashboardLayout";
+import { BenchmarkPage } from "./pages/BenchmarkPage";
 import { ModulePlaceholderPage } from "./pages/ModulePlaceholderPage";
 import { OverviewPage } from "./pages/OverviewPage";
 import { PlaygroundPage } from "./pages/PlaygroundPage";
@@ -72,6 +73,10 @@ export function App() {
 
     if (activeSection === "playground") {
       return <PlaygroundPage />;
+    }
+
+    if (activeSection === "benchmark") {
+      return <BenchmarkPage />;
     }
 
     if (activeSection === "settings") {
